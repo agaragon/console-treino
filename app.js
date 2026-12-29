@@ -2,7 +2,7 @@
 {
 const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='console-treino-v1',main=$('#main'),dlg=$('#dlg');let past=[],F=null,tt,ro=null,lastH=null;
-const T={src:'internet',dst:'',p:'tcp',port:'80',ip:INET,out:null},P={who:'anon',act:'s3:GetObject',b:'',key:'index.html',tls:true,out:null};
+const T={src:'internet',dst:'',p:'tcp',port:'80',ip:INET,out:null},P={who:'anon',act:'s3:GetObject',b:'',key:'index.html',tls:true,out:null},X={lab:'',pick:null,ask:''};
 const save=()=>{for(const l of LABS)if(!S.done[l.id]&&l.c.every(([,f])=>f()))S.done[l.id]=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const toast=(m,u)=>{const t=$('#toast');t.innerHTML=`<span>${e(m)}</span>${u?'<button class="l" data-a="undo">Desfazer</button>':''}`;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',5000)};
 // Executa uma mudança de forma atômica: em erro, volta ao estado anterior.
@@ -59,10 +59,13 @@ document.addEventListener('change',ev=>{
  const t=ev.target,id=t.id,re=()=>document.getElementById(id)?.focus();
  if(F&&t.closest('#form')){if(t.tagName==='SELECT'){collect();draw();re()}return}
  for(const[p,o]of[['t-',T],['p-',P]])if(id.startsWith(p)){o[id.slice(2)]=t.type==='checkbox'?t.checked:t.value;o.out=null;if(t.tagName==='SELECT'){render();re()}}
+ if(id==='x-lab'){X.lab=t.value;X.pick=null;render();re()}
+ if(t.name==='x-pick'){X.pick=[...document.querySelectorAll('[name=x-pick]:checked')].map(i=>i.value);expo()}
  if(id==='homev'){S.home=t.value;save();render();re()}
  if(id==='up')Promise.all([...t.files].map(async f=>[f.name,f.size,f.size<20000&&/^text|json|xml/.test(f.type)?await f.text():null])).then(l=>{const x=run(()=>l.forEach(a=>A.put(t.dataset.b,...a)),'Upload simulado: nada saiu do seu navegador.');x.err?toast(x.err.message):render()});
 });
-document.addEventListener('input',ev=>{if(ev.target.id==='flt'){const s=ev.target.value.toLowerCase();main.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(s))}});
+const expo=()=>{$('#expo').value=exportText(X.lab,X.pick,X.ask)};
+document.addEventListener('input',ev=>{if(ev.target.id==='x-ask'){X.ask=ev.target.value;expo()}if(ev.target.id==='flt'){const s=ev.target.value.toLowerCase();main.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(s))}});
 dlg.addEventListener('close',()=>{if(F?.d&&!dlg.open)F=null});
 
 const PRE={http:['HTTP','tcp',80],https:['HTTPS','tcp',443],ssh:['SSH','tcp',22],pg:['PostgreSQL','tcp',5432],mysql:['MySQL','tcp',3306],redis:['Redis','tcp',6379],eph:['Portas efêmeras','tcp',1024,65535],icmp:['ICMP (todos)','icmp'],all:['Todo o tráfego','-1'],tcp:['TCP personalizado','tcp'],udp:['UDP personalizado','udp']};
@@ -95,7 +98,7 @@ nacls:['Network ACLs','Firewall stateless na borda da subnet. Tem allow e deny, 
 instances:['Instâncias EC2','Máquinas virtuais simuladas, usadas para testar a sua rede.',['Nome','Estado','Tipo','Subnet','IP privado','IP público'],i=>[lk(i.id),st(i.state==='running',i.state),i.type,lk(i.subnet),i.priv,i.pub||'–']],
 buckets:['Buckets S3','Armazenamento de objetos. O nome é global, mas os dados ficam na região.',['Nome','Versionamento','Acesso público','Objetos','Criado em'],b=>[lk(b.id),b.ver||'Desativado',b.bpa.every(Boolean)?st(1,'Bloqueado'):pubPol(b)&&!b.bpa[3]?st(0,'Público'):'Pode ser público',b.obj.filter(o=>!o.vs[0].del).length,when(b.at)]],
 iam:['Roles e usuários','Quem pode fazer o quê. Tudo é negado até uma política permitir.',['Nome','Tipo','Confiança','Políticas'],x=>[lk(x.id),x.kind==='role'?'Role':'Usuário',e(x.trust)||'–',x.managed.length+x.inline.length]]};
-const MENU=[['VPC',['vpcs','subnets','rts','igws','nats','vpces','sgs','nacls']],['EC2',['instances']],['S3',['buckets']],['IAM',['iam']],['Ferramentas',[['reach','Testar rede'],['sim','Testar IAM'],['tf','Ver em Terraform'],['cli','Histórico em CLI'],['data','Backup e reinício']]]];
+const MENU=[['VPC',['vpcs','subnets','rts','igws','nats','vpces','sgs','nacls']],['EC2',['instances']],['S3',['buckets']],['IAM',['iam']],['Ferramentas',[['reach','Testar rede'],['sim','Testar IAM'],['export','Exportar solução'],['tf','Ver em Terraform'],['cli','Histórico em CLI'],['data','Backup e reinício']]]];
 const listPage=c=>`<div class="bar"><h1>${L[c][0]}</h1><a class="btn p" href="#new-${c}">${NEW[c].t}</a></div><p class="mut">${L[c][1]}</p>${S[c].length?`<input class="flt" id="flt" type="search" placeholder="Filtrar" aria-label="Filtrar">`:''}${tbl(L[c][2],S[c].map(L[c][3]),'Nada por aqui ainda. Crie o primeiro.')}`;
 
 /* mapa de recursos */
@@ -163,6 +166,16 @@ sim(){
  if(!S.buckets.length)return h+`<div class="empty">Crie um bucket para testar permissões sobre ele.<br><br><a class="btn p" href="#new-buckets">Criar bucket</a></div>`;
  const o=P.out;return h+`<div class="two">${sel('p','who','Quem chama',w,P.who)+sel('p','act','Ação',same(['s3:GetObject','s3:PutObject','s3:DeleteObject','s3:ListBucket','s3:GetBucketPolicy','s3:PutBucketPolicy','s3:DeleteBucket']),P.act)+sel('p','b','Bucket',S.buckets.map(b=>[b.id,b.name]),P.b)}${OBJ.test(P.act)?inp('p','key','Chave do objeto',P.key):''}</div><label class="ck"><input id="p-tls" type="checkbox" ${P.tls?'checked':''}>Requisição por HTTPS (aws:SecureTransport)</label><div class="bar" style="margin-top:16px">${btn('sim','Avaliar','p')}</div>${o?`<div class="verd ${o.ok?'y':'n'}">${o.ok?'Permitido':'AccessDenied'}</div><p>${e(o.why)}</p>${o.notes.map(n=>`<p class="mut">${e(n)}</p>`).join('')}<p class="mut">Recurso avaliado: ${cd(o.res)}</p>`:''}`;
 },
+export(){
+ if(!LABS.some(l=>l.id===X.lab)){X.lab=S.lab||LABS.filter(l=>S.done[l.id]).sort((a,b)=>S.done[b.id]-S.done[a.id])[0]?.id||LABS[0].id;X.pick=null}
+ X.pick=X.pick?X.pick.filter(find):exportPick(X.lab);
+ const g=(t,c,f)=>S[c].length?`<div><div class="lb">${t}</div>${S[c].map(r=>`<label class="ck"><input type="checkbox" name="x-pick" id="x-${r.id}" value="${r.id}" ${X.pick.includes(r.id)?'checked':''}>${e(f(r))}</label>`).join('')}</div>`:'';
+ return`<div class="bar"><h1>Exportar solução</h1>${btn('copy|expo','Copiar texto','p')}</div><p class="mut">Monta um texto com o desafio, o contexto do simulador e a sua configuração em JSON, para colar em um assistente de IA e tirar dúvidas. O texto é gerado aqui no navegador e não é enviado a lugar nenhum.</p>
+ <label for="x-lab">Laboratório</label><select id="x-lab">${LABS.map(l=>`<option value="${l.id}" ${l.id===X.lab?'selected':''}>${e(l.t)}${S.done[l.id]?' (concluído)':''}</option>`).join('')}</select>
+ <label for="x-ask">Sua pergunta (opcional)</label><div class="hp">Vazio, o texto pede uma revisão geral da solução.</div><textarea id="x-ask" style="min-height:90px" placeholder="Por que a minha subnet só ficou pública depois da associação?">\n${e(X.ask)}</textarea>
+ <h2>Recursos incluídos</h2><p class="mut">Já vêm marcados os mais prováveis para este laboratório. Uma VPC leva junto tudo o que está dentro dela. Ajuste se precisar.</p><div class="two">${g('VPCs','vpcs',v=>`${nm(v)}${v.def?' (padrão)':''}, ${v.cidr}`)+g('Buckets','buckets',nm)+g('Roles e usuários','iam',nm)||'<p>Nenhum recurso para exportar.</p>'}</div>
+ <div class="bar" style="margin-top:28px"><h2>Texto gerado</h2>${btn('copy|expo','Copiar texto')}</div><textarea id="expo" readonly aria-label="Texto gerado" spellcheck="false" style="min-height:420px">\n${e(exportText(X.lab,X.pick,X.ask))}</textarea>`;
+},
 tf:()=>`<div class="bar"><h1>Ver em Terraform</h1>${btn('copy|tf','Copiar','p')}</div><p class="mut">O código equivalente ao que você montou. Tente escrever o seu antes de olhar. Os recursos padrão da conta e os objetos dos buckets ficam de fora.</p><pre id="tf">${e(terraform())}</pre>`,
 cli:()=>`<div class="bar"><h1>Histórico em CLI</h1>${S.log.length?btn('copy|cli','Copiar','p'):''}</div><p class="mut">O comando aproximado de cada ação que você fez, do mais recente ao mais antigo.</p>${S.log.length?`<pre id="cli">${e(S.log.map(l=>`# ${when(l.at)}\n${l.c}`).join('\n\n'))}</pre>`:'<div class="empty">Nenhuma ação ainda.</div>'}`,
 data:()=>`<h1>Backup e reinício</h1><p>Tudo fica salvo só neste navegador. Para levar a outro computador, copie o texto abaixo e cole lá.</p><textarea id="dump" aria-label="Backup em JSON" spellcheck="false">${e(JSON.stringify(S))}</textarea><div class="bar" style="margin-top:12px">${btn('copy|dump','Copiar','p')+btn('load','Restaurar o texto colado')+btn('reset','Recomeçar com a conta vazia')}</div><div id="derr"></div>`};
@@ -209,8 +222,9 @@ managed(id){open({t:'Políticas gerenciadas',f:[{k:'m',l:'Políticas',t:'multi',
 inline(id,i){const p=res(id).inline[i];open({t:p?'Editar política':'Criar política inline',f:[{k:'name',l:'Nome'},{k:'doc',l:'JSON',t:'area'}],go:v=>A.inline(id,v.name.trim(),v.doc,p?.name)},{name:p?.name||'',doc:p?.doc||doc({Effect:'Allow',Action:['s3:ListBucket'],Resource:`arn:aws:s3:::${S.buckets.at(-1)?.name||'nome-do-bucket'}`})})},
 uninline(id,i){act(()=>{const x=res(id),[p]=x.inline.splice(i,1);cli(`iam delete-${x.kind}-policy --${x.kind}-name ${x.name} --policy-name ${p.name}`)})},
 lab(id){if(S.lab===id)return go('home');const l=LABS.find(x=>x.id===id);let ok=0;act(()=>{if(l.go){clearInc(id);l.go()}delete S.done[id];S.lab=id;ok=1},l.go?'Cenário montado.':'Laboratório iniciado.');if(ok&&!dlg.open){S.home=S.vpcs.find(v=>v.inc===id)?.id||S.home;save();go('home')}},
+exp(id){X.lab=id;X.pick=null;go('export')},
 unlab(){S.lab=null;save();render()},
-copy(id){const x=$('#'+id);navigator.clipboard.writeText(x.value??x.textContent).then(()=>toast('Copiado.'),()=>{if(x.select)x.select();else{const r=document.createRange();r.selectNodeContents(x);getSelection().removeAllRanges();getSelection().addRange(r)}toast('Texto selecionado. Copie com Ctrl+C.')})},
+copy(id){const x=$('#'+id);navigator.clipboard.writeText(x.value??x.textContent).then(()=>toast('Copiado.'),()=>{if(x.select)x.select();else{const r=document.createRange();r.selectNodeContents(x);getSelection().removeAllRanges();getSelection().addRange(r)}toast('Texto selecionado. Agora é só copiar.')})},
 load(){const old=S;try{const d=JSON.parse($('#dump').value);if(d?.v!==1||COLL.some(c=>!Array.isArray(d[c])||d[c].some(r=>!/^[a-z]+-[0-9a-f]+$/.test(r.id)))||!Array.isArray(d.log)||!d.done)throw 0;S=d;COLL.forEach(c=>{listPage(c);S[c].forEach(D[c])});LABS.forEach(l=>l.c.forEach(c=>c[1]()));past.push(JSON.stringify(old));save();toast('Restaurado.',true);go('home')}catch{S=old;$('#derr').innerHTML=errBox({code:'Backup inválido',message:'Cole o texto completo copiado desta página.'})}},
 reset(){open({t:'Recomeçar?',i:'Apaga todos os recursos e o progresso dos laboratórios. Digite delete para confirmar.',ok:'Recomeçar',done:'Conta reiniciada.',f:fConf,go(v){guard(v);seed()}})}
 };
@@ -221,7 +235,7 @@ function render(){
  const h=location.hash.slice(1)||'home',l=LABS.find(x=>x.id===S.lab),f=find(h),n=h.startsWith('new-')&&NEW[h.slice(4)],cur=f?f[0]:n?h.slice(4):h,keep=h===lastH?main.scrollTop:0;
  $('#nav').innerHTML=MENU.map(([t,i])=>`<b>${t}</b>`+i.map(x=>Array.isArray(x)?x:[x,L[x][0]]).map(([k,t])=>`<a href="#${k}" ${k===cur?'class="on" aria-current="page"':''}>${t}</a>`).join('')).join('');
  const ok=l?.c.map(c=>!!c[1]()),lo=main.querySelector('.lab')?.open??true;
- main.innerHTML=(l&&h!=='labs'?`<details class="lab" ${lo?'open':''}><summary>${e(l.t)}: ${ok.filter(Boolean).length} de ${ok.length} passos</summary><p>${e(l.d)}</p><ul class="ck">${l.c.map((c,i)=>`<li class="${ok[i]?'y':''}">${e(c[0])}</li>`).join('')}</ul><details><summary>Ver dica</summary><p>${e(l.h)}</p></details>${btn('unlab',ok.every(Boolean)?'Concluído, fechar':'Sair do laboratório')}</details>`:'')
+ main.innerHTML=(l&&h!=='labs'?`<details class="lab" ${lo?'open':''}><summary>${e(l.t)}: ${ok.filter(Boolean).length} de ${ok.length} passos</summary><p>${e(l.d)}</p><ul class="ck">${l.c.map((c,i)=>`<li class="${ok[i]?'y':''}">${e(c[0])}</li>`).join('')}</ul><details><summary>Ver dica</summary><p>${e(l.h)}</p></details>${btn('exp|'+l.id,'Exportar solução')} ${btn('unlab',ok.every(Boolean)?'Concluído, fechar':'Sair do laboratório')}</details>`:'')
  +`<div id="page">${n?'':f?D[f[0]](f[1]):L[h]?listPage(h):(Object.hasOwn(PG,h)?PG[h]:PG.home)()}</div><footer>Simulador independente para estudo, sem vínculo com a AWS. Nada aqui é criado de verdade nem gera cobrança.</footer>`;
  if(n){if(!F||F.d||F.s!==n)F={s:n,d:false,v:{}};draw()}else if(F&&!F.d)F=null;
  main.scrollTop=keep;lastH=h;ro?.disconnect();ro=new ResizeObserver(wires);main.querySelectorAll('.map').forEach(m=>ro.observe(m));
@@ -229,10 +243,10 @@ function render(){
 addEventListener('hashchange',()=>{closeDlg();render()});
 function start(d){
  d=d||{};try{S=JSON.parse(localStorage.getItem(KEY))}catch{}if(d.S)S=d.S;if(S?.v!==1){seed();save()}
- Object.assign(T,d.T,{out:null});Object.assign(P,d.P,{out:null});if(d.h&&location.hash.slice(1)!==d.h)location.hash=d.h;render();
+ Object.assign(T,d.T,{out:null});Object.assign(P,d.P,{out:null});Object.assign(X,d.X);if(d.h&&location.hash.slice(1)!==d.h)location.hash=d.h;render();
  if(d.v)setTimeout(()=>{try{if(d.src){const[n,...a]=d.src.split('|');H[n](...a);if(F)F.src=d.src}if(F){Object.assign(F.v,d.v);draw()}}catch{}},50);
 }
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>{collect();return JSON.parse(JSON.stringify({S,T:{...T,out:null},P:{...P,out:null},h:location.hash.slice(1),v:F?.v,src:F?.d?F.src:null}))});
+hot?.snapshot?.(()=>{collect();return JSON.parse(JSON.stringify({S,T:{...T,out:null},P:{...P,out:null},X,h:location.hash.slice(1),v:F?.v,src:F?.d?F.src:null}))});
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 }

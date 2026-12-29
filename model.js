@@ -502,3 +502,92 @@ function terraform(){
   if(b.web)X('aws_s3_bucket_website_configuration',n,[id,`index_document {\n  suffix = ${s(b.web.ix)}\n}`,b.web.er&&`error_document {\n  key = ${s(b.web.er)}\n}`])});
  return`terraform {\n  required_providers {\n    aws = {\n      source = "hashicorp/aws"\n    }\n  }\n}\n\nprovider "aws" {\n  region = "${REG}"\n}\n\n`+(out.join('\n\n')||'# Crie recursos no console para ver o código aqui.');
 }
+
+/* ---- exportar solução: texto pronto para colar em um LLM ---- */
+const LAB_KIND={publica:'net',nat:'net',multiaz:'net',sg:'net',nacl:'net',s3sec:'s3',restore:'s3',site:'s3'};
+// Os recursos não guardam para qual laboratório foram criados; esta é a seleção inicial, que a pessoa pode ajustar.
+function exportPick(id){
+ const l=LABS.find(x=>x.id===id),k=LAB_KIND[id]||'all',ids=a=>a.map(x=>x.id);
+ if(l.go)return[...ids(S.vpcs.filter(v=>v.inc===id)),...(id==='inc-iam'?ids([...S.buckets,...S.iam].filter(x=>x.inc)):[])];
+ const v=k==='s3'?[]:S.vpcs.filter(v=>!v.inc&&(!v.def||[...S.instances,...S.nats].some(i=>vpcOf(i)===v.id)));
+ const roles=S.instances.filter(i=>v.some(x=>x.id===vpcOf(i))).map(i=>i.role);
+ return[...ids(v),...(k==='net'?[]:ids(S.buckets.filter(b=>!b.inc))),...ids(S.iam.filter(x=>!x.inc&&(k==='all'||roles.includes(x.id))))];
+}
+function exportConfig(pick){
+ const on=x=>pick.includes(x.id),ref=(c,id)=>{const r=by(c,id);return r?{id,name:r.name||null}:{id,missing:true}},base=r=>({id:r.id,name:r.name||null});
+ const pt=r=>r.p==='-1'||r.p==='icmp'?'all':r.a===r.b?String(r.a):`${r.a}-${r.b}`,pp=r=>r.p==='-1'?'all':r.p;
+ const vpcs=S.vpcs.filter(on).map(v=>{
+  const sn=inV('subnets',v.id),mine=x=>vpcOf(x)===v.id;
+  return{...base(v),cidr_block:v.cidr,is_default:v.def,enable_dns_hostnames:v.dnsHost,
+   internet_gateway:S.igws.filter(g=>g.vpc===v.id).map(base)[0]||null,
+   subnets:sn.map(s=>({...base(s),cidr_block:s.cidr,availability_zone:s.az,map_public_ip_on_launch:s.auto,has_route_to_internet_gateway:isPub(s),route_table:ref('rts',rtOf(s).id),network_acl:ref('nacls',naclOf(s).id)})),
+   route_tables:inV('rts',v.id).map(r=>({...base(r),is_main:r.main,associated_subnets:r.subs.map(s=>ref('subnets',s)),routes:[{destination:v.cidr,target:'local'},...S.vpces.filter(e=>e.rts.includes(r.id)).map(e=>({destination:`prefix list: ${e.svc}`,target:e.id})),...r.routes.map(o=>({destination:o.dst,target:o.tgt,status:alive(o.tgt)?'active':'blackhole'}))]})),
+   nat_gateways:S.nats.filter(mine).map(n=>({...base(n),subnet:ref('subnets',n.subnet),public_ip:n.ip})),
+   gateway_endpoints:inV('vpces',v.id).map(e=>({...base(e),service:e.svc,route_tables:e.rts.map(r=>ref('rts',r))})),
+   security_groups:inV('sgs',v.id).map(g=>{const f=d=>g.rules.filter(r=>r.dir===d).map(r=>({protocol:pp(r),ports:pt(r),[d==='in'?'source':'destination']:/^sg-/.test(r.src)?ref('sgs',r.src):r.src}));return{...base(g),description:g.desc,is_default:!!g.def,inbound:f('in'),outbound:f('out')}}),
+   network_acls:inV('nacls',v.id).map(n=>{const f=d=>[...n.rules.filter(r=>r.dir===d).sort((a,b)=>a.n-b.n).map(r=>({rule_number:r.n,action:r.allow?'allow':'deny',protocol:pp(r),ports:pt(r),cidr:r.cidr})),{rule_number:'*',action:'deny',protocol:'all',ports:'all',cidr:'0.0.0.0/0'}];return{...base(n),is_default:!!n.def,associated_subnets:n.subs.map(s=>ref('subnets',s)),inbound:f('in'),outbound:f('out')}}),
+   instances:S.instances.filter(mine).map(i=>({...base(i),state:i.state,instance_type:i.type,subnet:ref('subnets',i.subnet),private_ip:i.priv,public_ip:i.pub||null,security_groups:i.sgs.map(g=>ref('sgs',g)),iam_role:i.role?ref('iam',i.role):null,listening_ports:i.listen}))};
+ });
+ const loose=S.igws.filter(g=>!g.vpc).map(base);
+ return{region:REG,vpcs,...(vpcs.length&&loose.length?{detached_internet_gateways:loose}:{}),
+  s3_buckets:S.buckets.filter(on).map(b=>({name:b.name,versioning:b.ver||'Disabled',default_encryption:b.enc==='AES256'?'SSE-S3':'SSE-KMS',block_public_access:{BlockPublicAcls:b.bpa[0],IgnorePublicAcls:b.bpa[1],BlockPublicPolicy:b.bpa[2],RestrictPublicBuckets:b.bpa[3]},bucket_policy:b.policy?JSON.parse(b.policy):null,
+   lifecycle_rules:b.life.map(r=>({name:r.name,prefix:r.prefix,...(r.days?{transition:{days:r.days,storage_class:r.cls}}:{}),...(r.exp?{expiration_days:r.exp}:{}),...(r.nc?{noncurrent_expiration_days:r.nc}:{})})),static_website:b.web?{index_document:b.web.ix,error_document:b.web.er||null}:null,
+   objects:b.obj.map(o=>({key:o.key,versions:o.vs.map(v=>v.del?{version_id:v.id,delete_marker:true}:{version_id:v.id,size_bytes:v.size,storage_class:v.cls})}))})),
+  iam:S.iam.filter(on).map(x=>({type:x.kind,name:x.name,...(x.trust?{trusted_service:x.trust}:{}),managed_policies:x.managed,inline_policies:x.inline.map(p=>({name:p.name,document:JSON.parse(p.doc)}))}))};
+}
+function exportTests(pick){
+ const out=[],add=(t,r)=>out.push(`- ${t}: ${r.ok?'alcançável':`bloqueado em "${r.st.at(-1).t}". ${r.st.at(-1).d}`}`);
+ for(const i of S.instances.filter(i=>pick.includes(vpcOf(i)))){
+  for(const p of i.listen)add(`Internet → ${nm(i)}, TCP ${p}`,trace('internet',i.id,'tcp',p));
+  add(`${nm(i)} → internet, TCP 443`,trace(i.id,'internet','tcp',443));
+  for(const o of S.instances)if(o!==i&&vpcOf(o)===vpcOf(i))for(const p of o.listen)add(`${nm(i)} → ${nm(o)}, TCP ${p}`,trace(i.id,o.id,'tcp',p));
+  for(const b of S.buckets)if(pick.includes(b.id))add(`${nm(i)} → S3 ${b.name}, s3:GetObject`,trace(i.id,b.id,'tcp',443));
+ }
+ return out.length>40?[...out.slice(0,40),`- Outros ${out.length-40} testes foram omitidos.`]:out;
+}
+function exportText(id,pick,ask=''){
+ const l=LABS.find(x=>x.id===id),ok=l.c.map(c=>!!c[1]()),n=ok.filter(Boolean).length,t=exportTests(pick);
+ return`# Minha solução para um laboratório de AWS
+
+## O que eu quero de você
+
+${ask.trim()||'Revise a minha solução como um engenheiro de nuvem experiente. Diga se ela resolve o desafio, o que está errado ou arriscado, o que eu mudaria em produção e quais conceitos eu deveria estudar melhor. Explique o porquê de cada ponto.'}
+
+## Contexto: a aplicação
+
+Fiz este exercício no Console de treino, um simulador de estudo que roda no navegador e imita o console da AWS. Nada foi criado em uma conta real. A proposta é praticar VPC, EC2, S3 e IAM sem custo: eu crio os recursos, testo a rede e as permissões, e o simulador confere os passos de cada laboratório.
+
+Leve em conta as simplificações:
+
+- Só existem estes serviços: VPC, subnets, route tables, internet e NAT gateways, gateway endpoints (S3 e DynamoDB), security groups, NACLs, EC2, S3 e IAM. ALB/NLB, EBS, peering, Transit Gateway e endpoints de interface não são simulados, então não estarão na configuração.
+- A região é sempre ${REG}, com 3 zonas de disponibilidade, e só há IPv4.
+- "listening_ports" representa os processos que estariam rodando na instância. Não é uma configuração da AWS.
+- "has_route_to_internet_gateway" é calculado pelo simulador a partir das rotas.
+
+## O desafio: ${l.t}
+
+Tipo: ${l.g==='Construir'?'construir do zero':'diagnosticar um ambiente que já veio com defeitos'}.
+
+${l.d}
+
+Dica oferecida pelo simulador: ${l.h}
+
+### Passos, conferidos pelo simulador (${n} de ${ok.length} atendidos agora)
+
+${l.c.map((c,i)=>`- [${ok[i]?'x':' '}] ${c[0]}`).join('\n')}
+
+A conferência olha a conta inteira, não só os recursos listados abaixo.${S.done[id]&&n<ok.length?' Este laboratório já foi concluído antes, e os recursos mudaram desde então.':''}
+
+## Testes de rede calculados pelo simulador
+
+${t.join('\n')||'Nenhuma instância na seleção exportada.'}
+
+## Configuração da solução
+
+O conteúdo dos objetos do S3 não foi incluído.
+
+\`\`\`json
+${JSON.stringify(exportConfig(pick),null,2)}
+\`\`\`
+`;
+}

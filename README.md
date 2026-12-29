@@ -22,6 +22,7 @@ O progresso fica salvo em cada navegador. Para levar a outro lugar, use **Backup
 - **Testar rede:** segue o pacote salto a salto e mostra onde ele parou
 - **Testar IAM:** avalia uma ação e explica qual regra decidiu
 - **Laboratórios:** 13 exercícios com correção automática, 3 deles incidentes para diagnosticar
+- **Exportar solução:** gera um texto com o desafio, o contexto e a configuração em JSON, para colar em um assistente de IA
 - **Terraform e CLI:** código e comandos equivalentes ao que foi montado
 
 ## Limites
