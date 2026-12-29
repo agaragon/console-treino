@@ -545,13 +545,9 @@ function exportTests(pick){
  }
  return out.length>40?[...out.slice(0,40),`- Outros ${out.length-40} testes foram omitidos.`]:out;
 }
-function exportText(id,pick,ask=''){
+function exportText(id,pick){
  const l=LABS.find(x=>x.id===id),ok=l.c.map(c=>!!c[1]()),n=ok.filter(Boolean).length,t=exportTests(pick);
  return`# Minha solução para um laboratório de AWS
-
-## O que eu quero de você
-
-${ask.trim()||'Revise a minha solução como um engenheiro de nuvem experiente. Diga se ela resolve o desafio, o que está errado ou arriscado, o que eu mudaria em produção e quais conceitos eu deveria estudar melhor. Explique o porquê de cada ponto.'}
 
 ## Contexto: a aplicação
 

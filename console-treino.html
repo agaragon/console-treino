@@ -617,13 +617,9 @@ function exportTests(pick){
  }
  return out.length>40?[...out.slice(0,40),`- Outros ${out.length-40} testes foram omitidos.`]:out;
 }
-function exportText(id,pick,ask=''){
+function exportText(id,pick){
  const l=LABS.find(x=>x.id===id),ok=l.c.map(c=>!!c[1]()),n=ok.filter(Boolean).length,t=exportTests(pick);
  return`# Minha solução para um laboratório de AWS
-
-## O que eu quero de você
-
-${ask.trim()||'Revise a minha solução como um engenheiro de nuvem experiente. Diga se ela resolve o desafio, o que está errado ou arriscado, o que eu mudaria em produção e quais conceitos eu deveria estudar melhor. Explique o porquê de cada ponto.'}
 
 ## Contexto: a aplicação
 
@@ -669,7 +665,7 @@ ${JSON.stringify(exportConfig(pick),null,2)}
 {
 const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='console-treino-v1',main=$('#main'),dlg=$('#dlg');let past=[],F=null,tt,ro=null,lastH=null;
-const T={src:'internet',dst:'',p:'tcp',port:'80',ip:INET,out:null},P={who:'anon',act:'s3:GetObject',b:'',key:'index.html',tls:true,out:null},X={lab:'',pick:null,ask:''};
+const T={src:'internet',dst:'',p:'tcp',port:'80',ip:INET,out:null},P={who:'anon',act:'s3:GetObject',b:'',key:'index.html',tls:true,out:null},X={lab:'',pick:null};
 const save=()=>{for(const l of LABS)if(!S.done[l.id]&&l.c.every(([,f])=>f()))S.done[l.id]=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const toast=(m,u)=>{const t=$('#toast');t.innerHTML=`<span>${e(m)}</span>${u?'<button class="l" data-a="undo">Desfazer</button>':''}`;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',5000)};
 // Executa uma mudança de forma atômica: em erro, volta ao estado anterior.
@@ -731,8 +727,8 @@ document.addEventListener('change',ev=>{
  if(id==='homev'){S.home=t.value;save();render();re()}
  if(id==='up')Promise.all([...t.files].map(async f=>[f.name,f.size,f.size<20000&&/^text|json|xml/.test(f.type)?await f.text():null])).then(l=>{const x=run(()=>l.forEach(a=>A.put(t.dataset.b,...a)),'Upload simulado: nada saiu do seu navegador.');x.err?toast(x.err.message):render()});
 });
-const expo=()=>{$('#expo').value=exportText(X.lab,X.pick,X.ask)};
-document.addEventListener('input',ev=>{if(ev.target.id==='x-ask'){X.ask=ev.target.value;expo()}if(ev.target.id==='flt'){const s=ev.target.value.toLowerCase();main.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(s))}});
+const expo=()=>{$('#expo').value=exportText(X.lab,X.pick)};
+document.addEventListener('input',ev=>{if(ev.target.id==='flt'){const s=ev.target.value.toLowerCase();main.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(s))}});
 dlg.addEventListener('close',()=>{if(F?.d&&!dlg.open)F=null});
 
 const PRE={http:['HTTP','tcp',80],https:['HTTPS','tcp',443],ssh:['SSH','tcp',22],pg:['PostgreSQL','tcp',5432],mysql:['MySQL','tcp',3306],redis:['Redis','tcp',6379],eph:['Portas efêmeras','tcp',1024,65535],icmp:['ICMP (todos)','icmp'],all:['Todo o tráfego','-1'],tcp:['TCP personalizado','tcp'],udp:['UDP personalizado','udp']};
@@ -837,11 +833,10 @@ export(){
  if(!LABS.some(l=>l.id===X.lab)){X.lab=S.lab||LABS.filter(l=>S.done[l.id]).sort((a,b)=>S.done[b.id]-S.done[a.id])[0]?.id||LABS[0].id;X.pick=null}
  X.pick=X.pick?X.pick.filter(find):exportPick(X.lab);
  const g=(t,c,f)=>S[c].length?`<div><div class="lb">${t}</div>${S[c].map(r=>`<label class="ck"><input type="checkbox" name="x-pick" id="x-${r.id}" value="${r.id}" ${X.pick.includes(r.id)?'checked':''}>${e(f(r))}</label>`).join('')}</div>`:'';
- return`<div class="bar"><h1>Exportar solução</h1>${btn('copy|expo','Copiar texto','p')}</div><p class="mut">Monta um texto com o desafio, o contexto do simulador e a sua configuração em JSON, para colar em um assistente de IA e tirar dúvidas. O texto é gerado aqui no navegador e não é enviado a lugar nenhum.</p>
+ return`<div class="bar"><h1>Exportar solução</h1>${btn('copy|expo','Copiar texto','p')}</div><p class="mut">Monta um texto com o desafio, o contexto do simulador e a sua configuração em JSON, para colar em um assistente de IA junto com o seu prompt. O texto é gerado aqui no navegador e não é enviado a lugar nenhum.</p>
  <label for="x-lab">Laboratório</label><select id="x-lab">${LABS.map(l=>`<option value="${l.id}" ${l.id===X.lab?'selected':''}>${e(l.t)}${S.done[l.id]?' (concluído)':''}</option>`).join('')}</select>
- <label for="x-ask">Sua pergunta (opcional)</label><div class="hp">Vazio, o texto pede uma revisão geral da solução.</div><textarea id="x-ask" style="min-height:90px" placeholder="Por que a minha subnet só ficou pública depois da associação?">\n${e(X.ask)}</textarea>
  <h2>Recursos incluídos</h2><p class="mut">Já vêm marcados os mais prováveis para este laboratório. Uma VPC leva junto tudo o que está dentro dela. Ajuste se precisar.</p><div class="two">${g('VPCs','vpcs',v=>`${nm(v)}${v.def?' (padrão)':''}, ${v.cidr}`)+g('Buckets','buckets',nm)+g('Roles e usuários','iam',nm)||'<p>Nenhum recurso para exportar.</p>'}</div>
- <div class="bar" style="margin-top:28px"><h2>Texto gerado</h2>${btn('copy|expo','Copiar texto')}</div><textarea id="expo" readonly aria-label="Texto gerado" spellcheck="false" style="min-height:420px">\n${e(exportText(X.lab,X.pick,X.ask))}</textarea>`;
+ <div class="bar" style="margin-top:28px"><h2>Texto gerado</h2>${btn('copy|expo','Copiar texto')}</div><textarea id="expo" readonly aria-label="Texto gerado" spellcheck="false" style="min-height:420px">\n${e(exportText(X.lab,X.pick))}</textarea>`;
 },
 tf:()=>`<div class="bar"><h1>Ver em Terraform</h1>${btn('copy|tf','Copiar','p')}</div><p class="mut">O código equivalente ao que você montou. Tente escrever o seu antes de olhar. Os recursos padrão da conta e os objetos dos buckets ficam de fora.</p><pre id="tf">${e(terraform())}</pre>`,
 cli:()=>`<div class="bar"><h1>Histórico em CLI</h1>${S.log.length?btn('copy|cli','Copiar','p'):''}</div><p class="mut">O comando aproximado de cada ação que você fez, do mais recente ao mais antigo.</p>${S.log.length?`<pre id="cli">${e(S.log.map(l=>`# ${when(l.at)}\n${l.c}`).join('\n\n'))}</pre>`:'<div class="empty">Nenhuma ação ainda.</div>'}`,
