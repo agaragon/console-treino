@@ -3,6 +3,12 @@
 <title>Console de treino</title>
 <meta name="claude:search" content="A practice cloud console that runs entirely in the browser, for learning AWS concepts without an account. The person creates simulated VPCs, subnets, route tables, gateways, security groups, NACLs, EC2 instances, S3 buckets and IAM policies, traces connectivity hop by hop, solves graded labs and exports Terraform. Looks like a dense cloud admin dashboard with a side menu and a network resource map. Also: AWS simulator, sandbox, study lab.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- pwa -->
+<meta name="theme-color" content="#0f141a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- /pwa -->
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#161d26);--ink:light-dark(#0f141a,#e4e8ee);--mut:light-dark(#545b66,#a4adba);--line:light-dark(#c9ced6,#424c59);--soft:light-dark(#f3f3f1,#1f2833);--act:light-dark(#0060cc,#6db3ff);--btn:light-dark(#0060cc,#4aa0fb);--onb:light-dark(#fff,#0b1118);--ok:light-dark(#067340,#4fd08d);--bad:light-dark(#c2140c,#ff8b80);--okb:light-dark(#e5f6ec,#143526);--badb:light-dark(#fdeae8,#43201d);--sel:light-dark(#e4f0ff,#1d3654)}
@@ -29,7 +35,7 @@ a{color:var(--act)}
 button,.btn{font:600 14px "Open Sans",system-ui,sans-serif;min-height:36px;padding:5px 16px;border:2px solid var(--btn);border-radius:20px;background:none;color:var(--act);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 button:hover,.btn:hover{background:var(--sel)}
 button.p,.btn.p{background:var(--btn);color:var(--onb)}button.p:hover,.btn.p:hover{filter:brightness(1.12)}
-button.l{border:0;padding:4px 6px;min-height:32px}
+button[hidden]{display:none}button.l{border:0;padding:4px 6px;min-height:32px}
 :focus-visible{outline:3px solid var(--act);outline-offset:2px}
 @media(pointer:coarse){button,.btn,nav a{min-height:44px}}
 .scroll{overflow-x:auto}
@@ -66,9 +72,10 @@ ol.hops{list-style:none;margin:14px 0;padding:0}ol.hops li{border-left:3px solid
 footer{margin-top:44px;font-size:13px;color:var(--mut)}
 @media(max-width:760px){body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}nav{display:flex;border:0;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto}nav b{flex:none;padding:10px 4px 10px 14px;color:var(--mut)}nav a{flex:none;padding:10px}header span{display:none}header{gap:0 14px;padding:4px 14px}}
 </style></head><body>
-<header><a class="brand" href="#home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8cc5ff" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 8h10M7 16h10M12 8v8"/></svg>Console de treino</a><a href="#labs">Laboratórios</a><a href="#reach">Testar rede</a><a href="#sim">Testar IAM</a><button data-a="undo">Desfazer</button><span>N. Virginia (us-east-1), conta fictícia 1234-5678-9012</span></header>
+<header><a class="brand" href="#home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8cc5ff" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 8h10M7 16h10M12 8v8"/></svg>Console de treino</a><a href="#labs">Laboratórios</a><a href="#reach">Testar rede</a><a href="#sim">Testar IAM</a><button data-a="undo">Desfazer</button><button id="install" hidden>Instalar app</button><span>N. Virginia (us-east-1), conta fictícia 1234-5678-9012</span></header>
 <nav id="nav"></nav><main id="main" tabindex="-1"><p>Carregando o console…</p></main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <script src="model.js"></script>
 <script src="app.js"></script>
+<script src="pwa.js"></script>
 </body></html>

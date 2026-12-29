@@ -29,7 +29,7 @@ a{color:var(--act)}
 button,.btn{font:600 14px "Open Sans",system-ui,sans-serif;min-height:36px;padding:5px 16px;border:2px solid var(--btn);border-radius:20px;background:none;color:var(--act);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 button:hover,.btn:hover{background:var(--sel)}
 button.p,.btn.p{background:var(--btn);color:var(--onb)}button.p:hover,.btn.p:hover{filter:brightness(1.12)}
-button.l{border:0;padding:4px 6px;min-height:32px}
+button[hidden]{display:none}button.l{border:0;padding:4px 6px;min-height:32px}
 :focus-visible{outline:3px solid var(--act);outline-offset:2px}
 @media(pointer:coarse){button,.btn,nav a{min-height:44px}}
 .scroll{overflow-x:auto}
@@ -66,7 +66,7 @@ ol.hops{list-style:none;margin:14px 0;padding:0}ol.hops li{border-left:3px solid
 footer{margin-top:44px;font-size:13px;color:var(--mut)}
 @media(max-width:760px){body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}nav{display:flex;border:0;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto}nav b{flex:none;padding:10px 4px 10px 14px;color:var(--mut)}nav a{flex:none;padding:10px}header span{display:none}header{gap:0 14px;padding:4px 14px}}
 </style></head><body>
-<header><a class="brand" href="#home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8cc5ff" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 8h10M7 16h10M12 8v8"/></svg>Console de treino</a><a href="#labs">Laboratórios</a><a href="#reach">Testar rede</a><a href="#sim">Testar IAM</a><button data-a="undo">Desfazer</button><span>N. Virginia (us-east-1), conta fictícia 1234-5678-9012</span></header>
+<header><a class="brand" href="#home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8cc5ff" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 8h10M7 16h10M12 8v8"/></svg>Console de treino</a><a href="#labs">Laboratórios</a><a href="#reach">Testar rede</a><a href="#sim">Testar IAM</a><button data-a="undo">Desfazer</button><button id="install" hidden>Instalar app</button><span>N. Virginia (us-east-1), conta fictícia 1234-5678-9012</span></header>
 <nav id="nav"></nav><main id="main" tabindex="-1"><p>Carregando o console…</p></main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <script>

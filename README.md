@@ -6,7 +6,13 @@ Projeto independente de estudo, sem vínculo com a AWS. Nada é criado de verdad
 
 ## Como usar
 
-Baixe `console-treino.html` e abra no navegador. Funciona offline, e o progresso fica salvo no próprio navegador.
+Abra **https://agaragon.github.io/console-treino/**. Depois da primeira visita, funciona offline.
+
+- **Instalar no Chrome ou Edge:** clique em **Instalar app**, no topo da página.
+- **Instalar no iPhone ou iPad:** no Safari, use Compartilhar > Adicionar à Tela de Início.
+- **Sem instalar:** baixe `console-treino.html` e abra no navegador.
+
+O progresso fica salvo em cada navegador. Para levar a outro lugar, use **Backup e reinício**.
 
 ## O que dá para praticar
 
@@ -29,6 +35,7 @@ Baixe `console-treino.html` e abra no navegador. Funciona offline, e o progresso
 | `model.js` | Estado, validações, roteamento, avaliação de políticas, laboratórios e Terraform |
 | `app.js` | Interface |
 | `index.html` | Página e estilos |
+| `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/` | Instalação como app e uso offline |
 | `console-treino.html` | Versão em arquivo único, gerada por `python3 build.py` |
 
-Edite os três primeiros e gere o último de novo. Não há dependências para instalar.
+Ao mudar `index.html`, `model.js` ou `app.js`, rode `python3 build.py` para gerar o arquivo único de novo. O GitHub Pages publica a branch `main`. Não há dependências para instalar.
